@@ -3474,7 +3474,7 @@ class Teacher extends App {
   }
   next() {
     const s = this.st; if (s.paused) this.pause();
-    if (G.arena) { if (s.phase === 'lobby') { if (this.players().length) this.startPick(); } else if (s.phase === 'pick') this.startDuel(0); else if (s.phase === 'duel') this.endDuel(); else if (s.phase === 'drev') s.f + 1 < ARENA_ROUNDS ? this.startDuel(s.f + 1) : this.finishArena(); return; }
+    if (G.arena) { if (s.phase === 'lobby') { if (this.players().length) this.startPick(); } else if (s.phase === 'pick') this.startDuel(s.f || 0); else if (s.phase === 'duel') this.endDuel(); else if (s.phase === 'drev') s.f + 1 < ARENA_ROUNDS ? this.startPick(s.f + 1) : this.finishArena(); return; }
     if (s.phase === 'hub') return; if (s.phase === 'how') return this.start(s.f); if (s.phase === 'lobby') { if (this.players().length) this.start(0); } else if (s.phase === 'q') this.reveal(); else if (s.phase === 'run') this.runEnd(); else if (s.phase !== 'end') this.start(s.f + 1);
   }
   /* 不計分的收結沒有排名，直接到下一步 */
@@ -3533,7 +3533,7 @@ class Teacher extends App {
     const T = this.T(s), live = s.phase === 'q' || s.phase === 'run' || s.phase === 'duel', k = [this.code, G.id, s.n, s.phase, s.f, live && T < s.startAt].join(), show = (e, v) => { e.style.display = v ? '' : 'none'; };
     const hub = s.phase === 'hub'; show(u.room, hub); show(u.hub, s.phase === 'lobby' || s.phase === 'end'); u.hub.className = s.phase === 'end' ? 'fire big' : ''; show(u.bot, hub || s.phase === 'lobby'); show(u.act, !hub && !G.arena && (s.phase === 'lobby' || s.phase === 'rev')); show(u.jump, !hub && s.phase !== 'lobby' && s.phase !== 'end'); show(u.more, (s.phase === 'q' || s.phase === 'duel' || s.phase === 'pick') && !s.paused); show(u.pz, live); show(u.go, !hub && s.phase !== 'end'); u.act.textContent = '遊戲環節：' + (s.act ? '開' : '關'); u.pz.textContent = s.paused ? '繼續' : '暫停'; this.root.classList.toggle('paused', !!s.paused);
     let nx = s.f + 1; while (nx < FLOW.length && FLOW[nx].t === 'run' && !s.act) nx++;
-    u.go.textContent = G.arena ? (s.phase === 'lobby' ? '開始' : s.phase === 'pick' ? '開始第一回合' : s.phase === 'duel' ? '結束本回合' : s.f + 1 < ARENA_ROUNDS ? '下一回合' : '公佈成績') : s.phase === 'lobby' ? '開始' : s.phase === 'q' ? '揭曉答案' : s.phase === 'how' ? '開始遊戲' : s.phase === 'run' ? '結束遊戲' : nx >= FLOW.length ? '公佈成績' : FLOW[nx].t === 'run' ? '遊戲：' + RUN(FLOW[nx].k).name : '下一題'; u.go.disabled = s.phase === 'lobby' && !this.players().length;
+    u.go.textContent = G.arena ? (s.phase === 'lobby' ? '開始' : s.phase === 'pick' ? `開始第${NUM[s.f || 0]}回合` : s.phase === 'duel' ? '結束本回合' : s.f + 1 < ARENA_ROUNDS ? '下一回合' : '公佈成績') : s.phase === 'lobby' ? '開始' : s.phase === 'q' ? '揭曉答案' : s.phase === 'how' ? '開始遊戲' : s.phase === 'run' ? '結束遊戲' : nx >= FLOW.length ? '公佈成績' : FLOW[nx].t === 'run' ? '遊戲：' + RUN(FLOW[nx].k).name : '下一題'; u.go.disabled = s.phase === 'lobby' && !this.players().length;
     if (k !== this.key) { this.key = k; this.onTick = null; this.root.dataset.s = s.phase; this.draw(s); } if (this.live) this.live();
   }
   /* 告訴場景現在第幾步（師說的案件和 BOSS；逍遙遊的蓬草看全班上一題的答對率） */
@@ -3600,7 +3600,7 @@ class Teacher extends App {
   kick(p) { this.box(h('h3', {}, `移除「${p.n}」？`), h('p', {}, '該學生要換一個代號才可以再加入。'), h('div', { class: 'row' }, h('button', { onclick: () => this.shut() }, '取消'), h('button', { class: 'fire', onclick: () => { this.db.set(this.p('k/' + p.id), true); this.db.set(this.p('p/' + p.id), null); this.bots = this.bots.filter(b => b.id !== p.id); this.shut(); } }, '移除'))); }
   roster() { const on = new Set(this.active().map(p => p.id)); this.box(h('h3', {}, '已加入的代號'), h('p', { class: 'tip' }, '按代號可以移除。'), h('div', { class: 'fleet' }, this.players().map(p => h('button', { class: 'nm' + (on.has(p.id) ? '' : ' away'), onclick: () => this.kick(p) }, p.n))), h('div', { class: 'row' }, h('button', { onclick: () => this.shut() }, '關閉'))); }
   jump() {
-    if (G.arena) { this.box(h('h3', {}, '跳到哪一回合？'), h('div', { class: 'jl' }, [0, 1, 2].map(r => h('button', { class: r === this.st.f ? 'sel' : '', onclick: () => { this.shut(); this.startDuel(r); } }, `第${NUM[r]}回合`)), h('button', { onclick: () => { this.shut(); this.finishArena(); } }, '公佈成績')), h('div', { class: 'row' }, h('button', { onclick: () => this.shut() }, '取消'))); return; }
+    if (G.arena) { this.box(h('h3', {}, '跳到哪一回合？'), h('div', { class: 'jl' }, [0, 1, 2].map(r => h('button', { class: r === this.st.f ? 'sel' : '', onclick: () => { this.shut(); this.startPick(r); } }, `第${NUM[r]}回合`)), h('button', { onclick: () => { this.shut(); this.finishArena(); } }, '公佈成績')), h('div', { class: 'row' }, h('button', { onclick: () => this.shut() }, '取消'))); return; }
     this.box(h('h3', {}, '跳到哪一關？'), h('div', { class: 'jl' }, FLOW.map((F, i) => h('button', { class: i === this.st.f ? 'sel' : '', onclick: () => { this.shut(); this.upd({ paused: null }); this.start(i); } }, F.t === 'run' ? '遊戲：' + RUN(F.k).name + (G.runs ? '' : `（${NUM[F.k - 1]}）`) : `${NUM[F.i]}、${STEPS[F.i].n}`)), h('button', { onclick: () => { this.shut(); this.finish(); } }, '公佈成績')), h('div', { class: 'row' }, h('button', { onclick: () => this.shut() }, '取消')));
   }
 }
@@ -3624,7 +3624,7 @@ const HEROES = [
 const healOf = (H, hp, hit) => H && H.fx === 'moon' && hit >= 300 ? clamp(ARENA_HP - hp, 0, 100) : 0;
 const heroIx = (D, id) => { const x = ((D || {}).hr || {})[id]; return x != null ? x : hash(id) % HEROES.length; };
 const ARENA_TUT = [
-  ['選角色', '先在六位角色中選一位：蘇軾、李清照、辛棄疾、韓愈、荀子、莊子。六位強弱相同，只是外觀和招式不同；出招時會顯示招式的完整原文。', 'duel'],
+  ['選角色', '每回合開始前，在六位角色中選一位：蘇軾、李清照、辛棄疾、韓愈、荀子、莊子。六位強弱相同，只是外觀和招式不同；出招時會顯示招式的完整原文。每回合都可以換角色。', 'duel'],
   ['出招', '每回合配對一位同學，人數是單數時會有一位對上電腦「書僮」。答對題卡就出招；連續答對，傷害由 100 升到 150、220；每答對三題放一次大招（威力 300；蘇軾是傷害 200，另回血 100）。答錯，連擊歸零，那張題卡下一回合會再出現。', 'fire'],
   ['奪旗', '把對手的生命打到零，就得一面旗，雙方回滿血再戰，直到時間完。旗多的一方勝出；旗數相同，就比傷害。', 'ko']
 ];
@@ -3636,6 +3636,8 @@ const SEP_OF = (() => { const m = {}; for (const [a, b] of SEP) { (m[a] = m[a] |
 /* 每人每回合的題卡次序：上一回合答錯的排在最前；其餘每回合由不同位置開始，同一回合不出會互相洩露答案的題卡 */
 function deckOf(id, r, first = []) { const o = shuffled(CARDS.length, hash(id + '#deck')), s = r * 25 % CARDS.length, rot = [...new Set([...first, ...o.slice(s), ...o.slice(0, s)])], out = [], seen = new Set(); for (const i of rot) { const k = CARDS[i][0]; if ((SEP_OF[k] || []).some(x => seen.has(x))) continue; seen.add(k); out.push(i); } return out; }
 const hpBar = () => { const i = h('i'), n = h('b', { class: 'num' }); return { el: h('div', { class: 'hp' }, h('div', { class: 'hpb' }, i), n), set(v) { i.style.transform = `scaleX(${clamp(v / ARENA_HP, 0, 1)})`; n.textContent = Math.max(0, Math.round(v)); i.parentNode.classList.toggle('low', v < ARENA_HP * .3); } }; };
+/* 每回合開始前都選一次角色：第一回合 25 秒，之後 15 秒。每次選角色用自己的一格記錄（go 是該次的編號） */
+const pickSec = r => r ? 15 : ARENA_PICK, heroKey = s => 'a/H' + s.go;
 const flagTxt = n => n > 0 ? '旗×' + n : '';
 const heroTag = H => h('i', { class: 'hn', style: `--hc:${rgba(H.c)}` }, H.n);
 const rankSort = (a, b) => b.w - a.w || (b.f || 0) - (a.f || 0) || b.d - a.d;
@@ -3826,18 +3828,18 @@ Object.assign(Student.prototype, {
   memSave(r) { try { sessionStorage.setItem(this.memKey(r), JSON.stringify(this.am[r])); } catch (e) { } },
   /* 選角色 */
   pickHero(s) {
-    const path = this.p(`a/H/${this.id}`), cv = h('canvas', { 'aria-hidden': 'true' }), info = h('div', { class: 'hinfo' }), grid = h('div', { class: 'heroes', role: 'radiogroup', 'aria-label': '選角色' }), foot = h('div', { class: 'foot' }), tm = h('b', { class: 'num' }), tb = h('i');
-    let sel = this.hsel ?? hash(this.id) % HEROES.length, was;
-    this.full(h('header', { class: 'bar' }, h('div', { class: 'stp' }, h('b', {}, '選角色'), h('span', {}, '文壇擂台')), h('div', { class: 'tim', role: 'timer' }, tm), h('div', { class: 'pts' }, this.name), h('div', { class: 'tbar' }, tb)), h('div', { class: 'dstage' }, cv), h('main', { class: 'work' }, h('div', { class: 'panel' }, info, grid), foot));
+    const r = s.f || 0, old = ((this.duelOf().hr) || {})[this.id], path = this.p(`${heroKey(s)}/${this.id}`), cv = h('canvas', { 'aria-hidden': 'true' }), info = h('div', { class: 'hinfo' }), grid = h('div', { class: 'heroes', role: 'radiogroup', 'aria-label': '選角色' }), foot = h('div', { class: 'foot' }), tm = h('b', { class: 'num' }), tb = h('i');
+    let sel = this.hsel ?? old ?? hash(this.id) % HEROES.length, was;
+    this.full(h('header', { class: 'bar' }, h('div', { class: 'stp' }, h('b', {}, '選角色'), h('span', {}, `第${NUM[r]}回合`)), h('div', { class: 'tim', role: 'timer' }, tm), h('div', { class: 'pts' }, this.name), h('div', { class: 'tbar' }, tb)), h('div', { class: 'dstage' }, cv), h('main', { class: 'work' }, h('div', { class: 'panel' }, info, grid), foot));
     const st = this.scene = new DuelStage(cv, HEROES[sel], null, { dummy: true }), show = i => { st.set(0, HEROES[i]); st.attack(0, 0, false); st.later(1.3, () => st.attack(0, 0, true)); };
     const draw = () => {
       const got = this.db.get(path), cur = got ? got.h : sel, H = HEROES[cur]; was = !!got;
-      put(info, h('p', { class: 'hn2 kai', style: `--hc:${rgba(H.c)}` }, H.n, h('small', {}, H.t)), h('p', {}, '按一下角色，可以看招式和完整的原文。'));
+      put(info, h('p', { class: 'hn2 kai', style: `--hc:${rgba(H.c)}` }, H.n, h('small', {}, H.t)), h('p', {}, r ? `第${NUM[r]}回合可以換角色，也可以沿用原來的角色。` : '按一下角色，可以看招式和完整的原文。'));
       put(grid, HEROES.map((X, i) => h('button', { class: 'hero' + (i === cur ? ' sel' : ''), role: 'radio', 'aria-checked': String(i === cur), disabled: !!got && i !== cur, style: `--hc:${rgba(X.c)}`, onclick: () => { if (this.db.get(path)) return; sel = this.hsel = i; Snd.play('pick'); show(i); draw(); } }, heroCard(i))));
       put(foot, got ? h('p', { class: 'tip' }, `「${H.n}」已準備好，等待其他同學。`) : h('button', { class: 'fire big', onclick: () => { this.db.set(path, { h: sel }); Snd.play('drum'); draw(); } }, `以「${H.n}」出戰`));
     };
     draw(); show(this.db.get(path) ? this.db.get(path).h : sel);
-    this.onTick = () => { const c = this.st; if (!c || c.phase !== 'pick') return; const left = Math.max(0, c.endAt - this.T(c)); tm.textContent = Math.ceil(left / 1000); tb.style.transform = `scaleX(${clamp(left / (ARENA_PICK * 1000), 0, 1)})`; if (was !== !!this.db.get(path)) draw(); /* 時間快到仍未按出戰，就交出現時看着的角色 */ if (left < 700 && !this.db.get(path) && !this.autoH) { this.autoH = 1; this.db.set(path, { h: sel }); draw(); } }; this.autoH = 0; this.onTick();
+    this.onTick = () => { const c = this.st; if (!c || c.phase !== 'pick') return; const left = Math.max(0, c.endAt - this.T(c)); tm.textContent = Math.ceil(left / 1000); tb.style.transform = `scaleX(${clamp(left / (pickSec(r) * 1000), 0, 1)})`; if (was !== !!this.db.get(path)) draw(); /* 時間快到仍未按出戰，就交出現時看着的角色 */ if (left < 700 && !this.db.get(path) && !this.autoH) { this.autoH = 1; this.db.set(path, { h: sel }); draw(); } }; this.autoH = 0; this.onTick();
   },
   dcount(s) {
     const D = this.duelOf(), o = this.oppOf(D), num = h('b', { class: 'cnt kai' }), cv = h('canvas', { 'aria-hidden': 'true' }), mh = HEROES[heroIx(D, this.id)], oh = o ? HEROES[heroIx(D, o.id)] : null;
@@ -3894,11 +3896,11 @@ Object.assign(Student.prototype, {
 Object.assign(Teacher.prototype, {
   duelOf() { return this.db.get(this.p('duel')) || {}; },
   oppId(D, id) { return (D.pr || {})[id] || (id[0] === '@' ? id.slice(1) : null); },
-  startPick() { const s = this.st, n = this.db.now(); this.ad = null; this.db.set(this.p('duel'), null); this.pkAt = 0; this.upd({ phase: 'pick', f: 0, startAt: n, endAt: n + ARENA_PICK * 1000, paused: null, go: (s.go || 0) + 1 }); },
+  startPick(r = 0) { const s = this.st, n = this.db.now(); this.ad = null; /* 第二、三回合保留戰績和配對記錄 */ if (s.phase === 'lobby') this.db.set(this.p('duel'), null); this.pkAt = 0; this.upd({ phase: 'pick', f: r, startAt: n, endAt: n + pickSec(r) * 1000, paused: null, go: (s.go || 0) + 1 }); },
   /* 模擬學生隨機選角色；時間到或全班選好就開始 */
   pickTick(s, T, late) {
-    this.bots.forEach((b, i) => { const k = this.p('a/H/' + b.id); if (T > s.startAt + 1500 + i * 700 && !this.db.get(k)) this.db.set(k, { h: Math.random() * HEROES.length | 0 }); });
-    const ps = this.active(), all = ps.length && ps.every(p => this.db.get(this.p('a/H/' + p.id))); if (!all) this.pkAt = 0; else if (!this.pkAt) this.pkAt = this.db.now(); if (T > s.endAt + 400 + late || (all && this.db.now() - this.pkAt > 2500)) { this.pkAt = 0; this.startDuel(0); }
+    this.bots.forEach((b, i) => { const k = this.p(heroKey(s) + '/' + b.id); if (T > s.startAt + 1500 + i * (s.f ? 350 : 700) && !this.db.get(k)) this.db.set(k, { h: Math.random() * HEROES.length | 0 }); });
+    const ps = this.active(), all = ps.length && ps.every(p => this.db.get(this.p(heroKey(s) + '/' + p.id))); if (!all) this.pkAt = 0; else if (!this.pkAt) this.pkAt = this.db.now(); if (T > s.endAt + 400 + late || (all && this.db.now() - this.pkAt > 2500)) { this.pkAt = 0; this.startDuel(s.f || 0); }
   },
   startDuel(r) {
     const s = this.st, D = this.duelOf(), stt = D.st || {}, met = D.met || {}, ps = this.active(), n = this.db.now(), rr = rng(Date.now() | 0);
@@ -3907,7 +3909,7 @@ Object.assign(Teacher.prototype, {
     let odd = null; if (order.length % 2) { let k = -1; for (let i = order.length; i-- && k < 0;) if (!(met[order[i]] || []).includes('@')) k = i; odd = order.splice(k < 0 ? order.length - 1 : k, 1)[0]; (met[odd] = met[odd] || []).push('@'); }
     const pr = {}, left = order.slice(); while (left.length > 1) { const a = left.shift(); let j = left.findIndex(b => !(met[a] || []).includes(b)); if (j < 0) j = 0; const b = left.splice(j, 1)[0]; pr[a] = b; pr[b] = a; (met[a] = met[a] || []).push(b); (met[b] = met[b] || []).push(a); }
     if (odd) pr[odd] = '@' + odd;
-    const hr = {}; for (const id in pr) { const a = this.db.get(this.p('a/H/' + id)); hr[id] = a && a.h >= 0 && a.h < HEROES.length ? a.h | 0 : hash(id) % HEROES.length; if (pr[id][0] === '@') hr[pr[id]] = (hr[id] + 1 + r) % HEROES.length; }
+    const hr = {}; for (const id in pr) { const a = this.db.get(this.p(heroKey(s) + '/' + id)); hr[id] = a && a.h >= 0 && a.h < HEROES.length ? a.h | 0 : heroIx(D, id); if (pr[id][0] === '@') hr[pr[id]] = (hr[id] + 1 + r) % HEROES.length; }
     this.ad = null; this.db.set(this.p('duel'), { r, pr, hr, s: {}, d: {}, st: stt, met });
     this.upd({ phase: 'duel', f: r, startAt: n + 5000, endAt: n + 5000 + ARENA_SEC * 1000, paused: null, go: (s.go || 0) + 1 });
   },
@@ -3945,10 +3947,10 @@ Object.assign(Teacher.prototype, {
     if (this.fst && s.phase !== 'duel') { this.fst.kill(); this.fst = null; }
     const D = this.duelOf(), ps = this.db.list(this.p('p/')), nm = id => id[0] === '@' ? BOOK : (ps[id] || {}).n || '—', tag = id => heroTag(HEROES[heroIx(D, id)]);
     if (s.phase === 'pick') {
-      this.scene.setLit(0, true); const n = h('b', { class: 'num' }), tm = h('b', { class: 'num' }), tb = h('i'), cards = HEROES.map((H, i) => { const who = h('p', { class: 'who2' }); return { H, who, el: h('div', { class: 'tp', style: `--hc:${rgba(H.c)}` }, heroCard(i, who)) }; });
-      put(m, h('div', { class: 'ques arena' }, h('div', { class: 'qcard' }, h('h2', { class: 'kai' }, '選擇你的角色'), h('div', { class: 'tpick' }, cards.map(x => x.el))), h('aside', { class: 'side' }, h('div', { class: 'clock' }, tm, h('span', {}, '秒')), h('div', { class: 'tbar' }, tb), h('p', {}, '已選 ', n), h('p', { class: 'tip' }, '六位角色強弱相同，只是外觀和招式不同。全班選好或時間到，便開始第一回合。'))));
+      const r = s.f || 0; this.scene.setLit(r, true); const n = h('b', { class: 'num' }), tm = h('b', { class: 'num' }), tb = h('i'), cards = HEROES.map((H, i) => { const who = h('p', { class: 'who2' }); return { H, who, el: h('div', { class: 'tp', style: `--hc:${rgba(H.c)}` }, heroCard(i, who)) }; });
+      put(m, h('div', { class: 'ques arena' }, h('div', { class: 'qcard' }, h('h2', { class: 'kai' }, `第${NUM[r]}回合：選擇你的角色`), h('div', { class: 'tpick' }, cards.map(x => x.el))), h('aside', { class: 'side' }, h('div', { class: 'clock' }, tm, h('span', {}, '秒')), h('div', { class: 'tbar' }, tb), h('p', {}, '已選 ', n), h('p', { class: 'tip' }, '六位角色強弱相同，只是外觀和招式不同。' + (r ? '可以換角色，也可以沿用。' : '') + `全班選好或時間到，便開始第${NUM[r]}回合。`))));
       let sig;
-      this.onTick = () => { const q = this.st; if (q.phase !== 'pick') return; const left = Math.max(0, q.endAt - this.T(q)); tm.textContent = Math.ceil(left / 1000); tb.style.transform = `scaleX(${clamp(left / (ARENA_PICK * 1000), 0, 1)})`; const P = this.active(), got = P.map(p => [p, this.db.get(this.p('a/H/' + p.id))]).filter(x => x[1]); n.textContent = `${got.length} / ${P.length} 人`; const g = got.map(x => x[0].id + x[1].h).join(); if (g !== sig) { sig = g; cards.forEach((x, i) => put(x.who, got.filter(y => y[1].h === i).map(y => h('span', {}, y[0].n)))); } }; this.onTick();
+      this.onTick = () => { const q = this.st; if (q.phase !== 'pick') return; const left = Math.max(0, q.endAt - this.T(q)); tm.textContent = Math.ceil(left / 1000); tb.style.transform = `scaleX(${clamp(left / (pickSec(r) * 1000), 0, 1)})`; const P = this.active(), got = P.map(p => [p, this.db.get(this.p(heroKey(q) + '/' + p.id))]).filter(x => x[1]); n.textContent = `${got.length} / ${P.length} 人`; const g = got.map(x => x[0].id + x[1].h).join(); if (g !== sig) { sig = g; cards.forEach((x, i) => put(x.who, got.filter(y => y[1].h === i).map(y => h('span', {}, y[0].n)))); } }; this.onTick();
     } else if (s.phase === 'duel') {
       this.scene.setLit(s.f, true);
       if (this.T(s) < s.startAt) { const c = h('b', { class: 'cnt kai' }); put(m, h('div', { class: 'big-c' }, h('p', { class: 'kai' }, `第${NUM[s.f]}回合`), c, h('p', {}, '答對出招；把對手打到零就得一面旗'))); let l; this.onTick = () => { const q = this.st; if (this.T(q) >= q.startAt) return this.sync(); const x = Math.ceil((q.startAt - this.T(q)) / 1000), t = x > 3 ? '預備' : String(x); if (t !== l) { l = t; c.textContent = t; if (x < 4) Snd.play('drum'); } }; this.onTick(); return; }
